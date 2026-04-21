@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mihir Somawanshi — Salesforce Developer</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* ===== CSS VARIABLES ===== */
+:root {
+  --indigo: #4f46e5;
+  --indigo-light: #6366f1;
+  --pink: #ec4899;
+  --cyan: #06b6d4;
+  --amber: #f59e0b;
+  --bg: #06060f;
+  --bg2: #0d0d1f;
+  --bg3: #12122a;
+  --glass: rgba(255,255,255,0.04);
+  --glass-border: rgba(255,255,255,0.08);
+  --text: #f0f0ff;
+  --text-muted: rgba(240,240,255,0.5);
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+
+/* ===== RESET ===== */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ===== CUSTOM SCROLLBAR ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: linear-gradient(var(--indigo), var(--pink)); border-radius: 3px; }
+
+/* ===== NOISE OVERLAY ===== */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-size: 256px;
+}
+
+/* ===== CUSTOM CURSOR ===== */
+#cursor-dot {
+  position: fixed;
+  width: 8px; height: 8px;
+  background: var(--cyan);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 99999;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 10px var(--cyan), 0 0 20px var(--cyan);
+  transition: transform 0.05s;
+}
+#cursor-ring {
+  position: fixed;
+  width: 36px; height: 36px;
+  border: 2px solid rgba(99,102,241,0.6);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 99998;
+  transform: translate(-50%, -50%);
+  transition: transform 0.15s ease, width 0.2s, height 0.2s, border-color 0.2s;
+}
+body:has(a:hover) #cursor-ring, body:has(button:hover) #cursor-ring {
+  width: 56px; height: 56px;
+  border-color: var(--pink);
+}
+
+/* ===== PARTICLE CANVAS ===== */
+#particle-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ===== LOADING SCREEN ===== */
+#loader {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 100000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+#loader.hidden { opacity: 0; visibility: hidden; }
+
+.loader-initials {
+  font-family: var(--font-head);
+  font-size: clamp(60px, 12vw, 120px);
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--indigo), var(--pink), var(--cyan), var(--amber));
+  background-size: 300%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: shimmer 2s linear infinite;
+}
+.loader-bar-wrap {
+  width: 240px;
+  height: 3px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.loader-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--indigo), var(--pink), var(--cyan));
+  background-size: 200%;
+  border-radius: 3px;
+  animation: load-progress 1.8s ease forwards, shimmer 1s linear infinite;
+}
+@keyframes load-progress { to { width: 100%; } }
+.loader-label {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--text-muted);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* ===== SHIMMER KEYFRAME ===== */
+@keyframes shimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+/* ===== NAVBAR ===== */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 1000;
+  padding: 0 clamp(20px, 5vw, 60px);
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(6,6,15,0.7);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--glass-border);
+  transform: translateY(-100%);
+  animation: slideDown 0.6s 2.2s ease forwards;
+}
+@keyframes slideDown { to { transform: translateY(0); } }
+
+.nav-logo {
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: 18px;
+  background: linear-gradient(90deg, var(--cyan), var(--indigo-light));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-decoration: none;
+}
+.nav-links { display: flex; gap: 32px; list-style: none; }
+.nav-links a {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-decoration: none;
+  position: relative;
+  padding-bottom: 4px;
+  transition: color 0.2s;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0;
+  width: 0; height: 1.5px;
+  background: linear-gradient(90deg, var(--cyan), var(--pink));
+  transition: width 0.3s ease;
+}
+.nav-links a:hover { color: var(--text); }
+.nav-links a:hover::after { width: 100%; }
+
+.nav-hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; }
+.nav-hamburger span { width: 24px; height: 2px; background: var(--text); border-radius: 2px; transition: 0.3s; }
+
+/* ===== MAIN LAYOUT ===== */
+main { position: relative; z-index: 1; }
+section { padding: clamp(60px, 10vh, 120px) clamp(20px, 8vw, 120px); }
+
+/* ===== SECTION LABELS ===== */
+.section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  margin-bottom: 16px;
+}
+.section-label::before {
+  content: '';
+  width: 24px; height: 1.5px;
+  background: var(--cyan);
+}
+.section-title {
+  font-family: var(--font-head);
+  font-size: clamp(28px, 4vw, 48px);
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 12px;
+}
+.section-sub {
+  font-size: 16px;
+  color: var(--text-muted);
+  margin-bottom: 60px;
+  max-width: 480px;
+}
+
+/* ===== HERO ===== */
+#hero {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+  padding-top: 100px;
+}
+
+.hero-left { max-width: 600px; }
+
+.avail-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  background: rgba(6,182,212,0.1);
+  border: 1px solid rgba(6,182,212,0.25);
+  border-radius: 100px;
+  font-size: 13px;
+  color: var(--cyan);
+  font-weight: 500;
+  margin-bottom: 24px;
+  animation: fadeUp 0.8s 2.4s ease both;
+}
+.avail-dot {
+  width: 8px; height: 8px;
+  background: var(--cyan);
+  border-radius: 50%;
+  animation: pulse-dot 1.5s infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(6,182,212,0.4); }
+  50% { box-shadow: 0 0 0 6px rgba(6,182,212,0); }
+}
+
+.hero-name {
+  font-family: var(--font-head);
+  font-size: clamp(40px, 6.5vw, 80px);
+  font-weight: 800;
+  line-height: 1.0;
+  background: linear-gradient(135deg, #fff 0%, var(--indigo-light) 30%, var(--pink) 60%, var(--cyan) 100%);
+  background-size: 300%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: shimmer 4s linear infinite, fadeUp 0.8s 2.5s ease both;
+  margin-bottom: 12px;
+}
+
+.hero-title {
+  font-size: clamp(16px, 2vw, 22px);
+  font-weight: 400;
+  color: var(--text-muted);
+  margin-bottom: 28px;
+  animation: fadeUp 0.8s 2.6s ease both;
+}
+.hero-title span { color: var(--amber); font-weight: 600; }
+
+.hero-desc {
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--text-muted);
+  margin-bottom: 40px;
+  animation: fadeUp 0.8s 2.7s ease both;
+  max-width: 460px;
+}
+
+.hero-btns {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  animation: fadeUp 0.8s 2.8s ease both;
+}
+.btn-primary {
+  padding: 14px 32px;
+  background: linear-gradient(135deg, var(--indigo), var(--pink));
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 4px 24px rgba(79,70,229,0.35);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(79,70,229,0.5); }
+.btn-outline {
+  padding: 14px 32px;
+  background: transparent;
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  transition: border-color 0.2s, background 0.2s;
+}
+.btn-outline:hover { border-color: var(--cyan); background: rgba(6,182,212,0.06); }
+
+/* ===== HERO CARD ===== */
+.hero-right {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  animation: fadeUp 0.8s 2.6s ease both;
+}
+
+.card-scene {
+  position: relative;
+  width: 300px; height: 380px;
+}
+
+.card-orb {
+  position: absolute;
+  width: 280px; height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(79,70,229,0.25) 0%, transparent 70%);
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  animation: orb-pulse 3s ease-in-out infinite;
+  filter: blur(20px);
+}
+@keyframes orb-pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.15); }
+}
+
+.spin-ring {
+  position: absolute;
+  width: 290px; height: 290px;
+  border-radius: 50%;
+  border: 2px dashed rgba(99,102,241,0.3);
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  animation: spin 12s linear infinite;
+}
+.spin-ring-2 {
+  width: 240px; height: 240px;
+  border-color: rgba(236,72,153,0.2);
+  animation-duration: 8s;
+  animation-direction: reverse;
+}
+@keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+.hero-card {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 220px;
+  background: rgba(13,13,31,0.9);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  padding: 32px 24px;
+  text-align: center;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06);
+  animation: float 4s ease-in-out infinite;
+}
+@keyframes float {
+  0%, 100% { transform: translate(-50%, -52%); }
+  50% { transform: translate(-50%, -48%); }
+}
+
+.card-avatar {
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--indigo), var(--pink));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-head);
+  font-size: 24px;
+  font-weight: 800;
+  color: #fff;
+  margin: 0 auto 16px;
+  box-shadow: 0 4px 20px rgba(79,70,229,0.4);
+}
+.card-name {
+  font-family: var(--font-head);
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.card-role {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+}
+.card-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  border-top: 1px solid var(--glass-border);
+  padding-top: 16px;
+}
+.stat { text-align: center; }
+.stat-val {
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--cyan);
+}
+.stat-lab { font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; }
+
+/* ===== MARQUEE ===== */
+.marquee-section {
+  padding: 24px 0;
+  background: rgba(255,255,255,0.02);
+  border-top: 1px solid var(--glass-border);
+  border-bottom: 1px solid var(--glass-border);
+  overflow: hidden;
+}
+.marquee-track {
+  display: flex;
+  gap: 0;
+  animation: marquee 20s linear infinite;
+  width: max-content;
+}
+.marquee-item {
+  padding: 0 40px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.marquee-item::after {
+  content: '◆';
+  font-size: 8px;
+  color: var(--pink);
+}
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* ===== SKILLS ===== */
+#skills { background: var(--bg2); }
+.skills-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: start;
+}
+
+.skill-bars { display: flex; flex-direction: column; gap: 24px; }
+.skill-item {}
+.skill-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.skill-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.skill-pct {
+  font-family: var(--font-head);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.skill-track {
+  height: 6px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.skill-bar {
+  height: 100%;
+  border-radius: 6px;
+  width: 0%;
+  transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+.skill-bar.animated::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.3) 50%, transparent 100%);
+  animation: shimmer-sweep 1s ease 1.2s both;
+}
+@keyframes shimmer-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+.chips-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-content: start;
+}
+.tech-chip {
+  padding: 7px 16px;
+  border-radius: 100px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: default;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  border: 1px solid;
+}
+.tech-chip:hover { transform: translateY(-4px); }
+.chip-indigo { background: rgba(79,70,229,0.1); border-color: rgba(79,70,229,0.3); color: #a5b4fc; }
+.chip-pink { background: rgba(236,72,153,0.1); border-color: rgba(236,72,153,0.3); color: #f9a8d4; }
+.chip-cyan { background: rgba(6,182,212,0.1); border-color: rgba(6,182,212,0.3); color: #67e8f9; }
+.chip-amber { background: rgba(245,158,11,0.1); border-color: rgba(245,158,11,0.3); color: #fcd34d; }
+
+/* ===== EXPERIENCE ===== */
+#experience { background: var(--bg); }
+.timeline {
+  position: relative;
+  padding-left: 40px;
+}
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--indigo), var(--pink), var(--cyan));
+  border-radius: 2px;
+}
+.timeline-item {
+  position: relative;
+  margin-bottom: 48px;
+  opacity: 0;
+  transform: translateX(-30px);
+  transition: all 0.6s ease;
+}
+.timeline-item.visible { opacity: 1; transform: translateX(0); }
+.timeline-dot {
+  position: absolute;
+  left: -46px; top: 6px;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--indigo);
+  border: 3px solid var(--bg);
+  box-shadow: 0 0 12px var(--indigo);
+}
+.exp-card {
+  background: var(--bg2);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  padding: 28px 32px;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.exp-card:hover {
+  transform: translateX(8px);
+  box-shadow: 0 8px 40px rgba(79,70,229,0.12), 0 0 0 1px rgba(99,102,241,0.2);
+}
+.exp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.exp-title {
+  font-family: var(--font-head);
+  font-size: 20px;
+  font-weight: 700;
+}
+.exp-badge {
+  padding: 4px 12px;
+  background: rgba(79,70,229,0.15);
+  border: 1px solid rgba(99,102,241,0.25);
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--indigo-light);
+  white-space: nowrap;
+}
+.exp-company {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cyan);
+  margin-bottom: 4px;
+}
+.exp-meta {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+}
+.exp-desc {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+}
+.exp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.exp-chip {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 500;
+  background: rgba(6,182,212,0.08);
+  border: 1px solid rgba(6,182,212,0.2);
+  color: var(--cyan);
+}
+
+/* ===== PROJECTS ===== */
+#projects { background: var(--bg2); }
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 28px;
+}
+.project-card {
+  background: var(--bg3);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  padding: 32px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.35s ease, box-shadow 0.35s ease;
+  opacity: 0;
+  transform: translateY(30px);
+  transition: transform 0.5s ease, box-shadow 0.3s ease, opacity 0.5s ease;
+}
+.project-card.visible { opacity: 1; transform: translateY(0); }
+.project-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%; right: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, var(--indigo), var(--pink), var(--cyan));
+  transition: left 0.4s ease, right 0.4s ease;
+}
+.project-card:hover::before { left: 0; right: 0; }
+.project-card:hover { transform: translateY(-6px); box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+.project-emoji {
+  font-size: 40px;
+  margin-bottom: 16px;
+  display: block;
+}
+.project-name {
+  font-family: var(--font-head);
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.project-period {
+  font-size: 12px;
+  color: var(--amber);
+  font-weight: 600;
+  margin-bottom: 12px;
+  letter-spacing: 0.05em;
+}
+.project-desc {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+}
+.project-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.project-tag {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 500;
+  background: rgba(245,158,11,0.08);
+  border: 1px solid rgba(245,158,11,0.2);
+  color: var(--amber);
+}
+
+/* ===== EDUCATION & LANGUAGES ===== */
+#education { background: var(--bg); }
+.edu-lang-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: start;
+}
+.edu-card {
+  background: var(--bg2);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  padding: 28px 32px;
+  margin-bottom: 20px;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: all 0.5s ease;
+}
+.edu-card.visible { opacity: 1; transform: translateY(0); }
+.edu-degree {
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.edu-school {
+  font-size: 14px;
+  color: var(--cyan);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.edu-meta { font-size: 13px; color: var(--text-muted); }
+
+.cert-card {
+  background: linear-gradient(135deg, rgba(79,70,229,0.12), rgba(236,72,153,0.08));
+  border: 1px solid rgba(99,102,241,0.2);
+  border-radius: 16px;
+  padding: 24px 28px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: all 0.5s ease;
+}
+.cert-card.visible { opacity: 1; transform: translateY(0); }
+.cert-icon { font-size: 32px; }
+.cert-name { font-family: var(--font-head); font-size: 15px; font-weight: 700; }
+.cert-sub { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+.lang-badges { display: flex; flex-direction: column; gap: 12px; }
+.lang-badge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  background: var(--bg2);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  opacity: 0;
+  transform: translateX(30px);
+  transition: all 0.5s ease;
+}
+.lang-badge.visible { opacity: 1; transform: translateX(0); }
+.lang-level {
+  display: flex;
+  gap: 6px;
+}
+.lang-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+}
+.lang-dot.filled { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+.lang-dot.empty { background: rgba(255,255,255,0.1); }
+
+/* ===== CONTACT ===== */
+#contact { background: var(--bg2); }
+.contact-inner {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 60px;
+  align-items: center;
+}
+.contact-cards { display: flex; flex-direction: column; gap: 16px; }
+.contact-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 28px;
+  background: var(--bg3);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  opacity: 0;
+  transform: translateX(-30px);
+  transition: transform 0.5s ease, box-shadow 0.3s ease, opacity 0.5s ease;
+}
+.contact-card.visible { opacity: 1; transform: translateX(0); }
+.contact-card:hover { transform: translateX(8px); box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
+.contact-icon {
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.contact-label { font-size: 12px; color: var(--text-muted); margin-bottom: 2px; font-weight: 500; }
+.contact-value { font-size: 15px; font-weight: 600; }
+
+.contact-right {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ripple-avatar {
+  position: relative;
+  width: 160px; height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid;
+  animation: ripple-out 2.5s ease infinite;
+  pointer-events: none;
+}
+.ripple-1 { width: 130%; height: 130%; border-color: rgba(79,70,229,0.25); animation-delay: 0s; }
+.ripple-2 { width: 160%; height: 160%; border-color: rgba(236,72,153,0.15); animation-delay: 0.7s; }
+.ripple-3 { width: 190%; height: 190%; border-color: rgba(6,182,212,0.1); animation-delay: 1.4s; }
+@keyframes ripple-out {
+  0% { transform: scale(0.8); opacity: 0.8; }
+  100% { transform: scale(1.2); opacity: 0; }
+}
+.avatar-main {
+  width: 100px; height: 100px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--indigo), var(--pink));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-head);
+  font-size: 32px;
+  font-weight: 800;
+  color: #fff;
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 0 40px rgba(79,70,229,0.4);
+  animation: pulse-avatar 2s ease-in-out infinite;
+}
+@keyframes pulse-avatar {
+  0%, 100% { box-shadow: 0 0 40px rgba(79,70,229,0.4); }
+  50% { box-shadow: 0 0 60px rgba(236,72,153,0.5); }
+}
+
+/* ===== FOOTER ===== */
+footer {
+  text-align: center;
+  padding: 40px 20px;
+  border-top: 1px solid var(--glass-border);
+  font-size: 14px;
+  color: var(--text-muted);
+}
+footer span { color: var(--pink); }
+
+/* ===== SCROLL REVEAL ===== */
+.reveal { opacity: 0; transform: translateY(40px); transition: opacity 0.7s ease, transform 0.7s ease; }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+.reveal-left { opacity: 0; transform: translateX(-40px); transition: opacity 0.7s ease, transform 0.7s ease; }
+.reveal-left.visible { opacity: 1; transform: translateX(0); }
+.reveal-right { opacity: 0; transform: translateX(40px); transition: opacity 0.7s ease, transform 0.7s ease; }
+.reveal-right.visible { opacity: 1; transform: translateX(0); }
+
+/* ===== FADE UP ===== */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== MOBILE NAV MENU ===== */
+@media (max-width: 768px) {
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: 70px; left: 0; right: 0;
+    background: rgba(6,6,15,0.95);
+    backdrop-filter: blur(20px);
+    flex-direction: column;
+    padding: 20px 30px;
+    gap: 20px;
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .nav-links.open { display: flex; }
+  .nav-hamburger { display: flex; }
+  #hero { grid-template-columns: 1fr; padding-top: 90px; gap: 40px; }
+  .hero-right { display: none; }
+  .skills-grid { grid-template-columns: 1fr; }
+  .projects-grid { grid-template-columns: 1fr; }
+  .edu-lang-grid { grid-template-columns: 1fr; }
+  .contact-inner { grid-template-columns: 1fr; }
+  .contact-right { display: none; }
+  section { padding: 60px 24px; }
+  nav { padding: 0 24px; }
+  .timeline::before { left: -2px; }
+  .timeline { padding-left: 30px; }
+  .timeline-dot { left: -38px; }
+}
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+
+<!-- PARTICLE CANVAS -->
+<canvas id="particle-canvas"></canvas>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-initials">MS</div>
+  <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
+  <div class="loader-label">Loading Portfolio</div>
+</div>
+
+<!-- NAVBAR -->
+<nav id="navbar">
+  <a href="#hero" class="nav-logo">Mihir Somawanshi</a>
+  <ul class="nav-links" id="nav-links">
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#experience">Experience</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#education">Education</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <div class="nav-hamburger" id="hamburger" onclick="toggleNav()">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-left">
+    <div class="avail-badge"><div class="avail-dot"></div> Available for opportunities</div>
+    <h1 class="hero-name">Mihir<br>Somawanshi</h1>
+    <p class="hero-title">Salesforce Developer — <span>Platform Developer (SFDC)</span></p>
+    <p class="hero-desc">3+ years building scalable Salesforce solutions across Sales & Service Clouds. Specializing in Apex, Lightning Web Components, and intelligent automation.</p>
+    <div class="hero-btns">
+      <a href="#projects" class="btn-primary">View Projects</a>
+      <a href="#contact" class="btn-outline">Get In Touch</a>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="card-scene">
+      <div class="card-orb"></div>
+      <div class="spin-ring"></div>
+      <div class="spin-ring spin-ring-2"></div>
+      <div class="hero-card">
+        <div class="card-avatar">MS</div>
+        <div class="card-name">Mihir Somawanshi</div>
+        <div class="card-role">Salesforce Developer</div>
+        <div class="card-stats">
+          <div class="stat"><div class="stat-val">3+</div><div class="stat-lab">Years</div></div>
+          <div class="stat"><div class="stat-val">90%</div><div class="stat-lab">Coverage</div></div>
+          <div class="stat"><div class="stat-val">2</div><div class="stat-lab">Clouds</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-section">
+  <div class="marquee-track" id="marquee">
+    <div class="marquee-item">Belatrix Consultancy Services</div>
+    <div class="marquee-item">Razorpay Integration</div>
+    <div class="marquee-item">Aramex Logistics</div>
+    <div class="marquee-item">Delhivery</div>
+    <div class="marquee-item">Sales Cloud</div>
+    <div class="marquee-item">Service Cloud</div>
+    <div class="marquee-item">Experience Cloud</div>
+    <div class="marquee-item">CPQ Cloud</div>
+    <div class="marquee-item">Agentforce</div>
+    <div class="marquee-item">Copado Certified</div>
+    <div class="marquee-item">Belatrix Consultancy Services</div>
+    <div class="marquee-item">Razorpay Integration</div>
+    <div class="marquee-item">Aramex Logistics</div>
+    <div class="marquee-item">Delhivery</div>
+    <div class="marquee-item">Sales Cloud</div>
+    <div class="marquee-item">Service Cloud</div>
+    <div class="marquee-item">Experience Cloud</div>
+    <div class="marquee-item">CPQ Cloud</div>
+    <div class="marquee-item">Agentforce</div>
+    <div class="marquee-item">Copado Certified</div>
+  </div>
+</div>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="reveal">
+    <div class="section-label">Expertise</div>
+    <h2 class="section-title">Technical Skills</h2>
+    <p class="section-sub">Proficiency across the full Salesforce development stack and beyond.</p>
+  </div>
+  <div class="skills-grid">
+    <div class="skill-bars reveal-left" id="skill-bars">
+      <!-- populated by JS -->
+    </div>
+    <div class="chips-cloud reveal-right" id="chips">
+      <!-- populated by JS -->
+    </div>
+  </div>
+</section>
+
+<!-- EXPERIENCE -->
+<section id="experience">
+  <div class="reveal">
+    <div class="section-label">Career</div>
+    <h2 class="section-title">Work Experience</h2>
+    <p class="section-sub">Building enterprise Salesforce solutions in fast-paced consulting environments.</p>
+  </div>
+  <div class="timeline">
+    <div class="timeline-item">
+      <div class="timeline-dot"></div>
+      <div class="exp-card">
+        <div class="exp-header">
+          <div class="exp-title">Salesforce Developer</div>
+          <div class="exp-badge">Current Role</div>
+        </div>
+        <div class="exp-company">Belatrix Consultancy Services Pvt. Ltd.</div>
+        <div class="exp-meta">📍 Pune, India &nbsp;|&nbsp; 🗓 June 2023 – Present</div>
+        <div class="exp-desc">
+          Working as a Salesforce Developer responsible for end-to-end development, analysis, enhancements, and support activities on the Salesforce platform. Engaged in building Apex classes, LWC components, Flows, and performing core admin configurations as per project requirements. Operating within an Agile environment, participating in daily stand-ups, requirement discussions, and delivering features in sprint cycles.
+        </div>
+        <div class="exp-chips">
+          <div class="exp-chip">Apex Development</div>
+          <div class="exp-chip">LWC Components</div>
+          <div class="exp-chip">Flow Automation</div>
+          <div class="exp-chip">Agile / Scrum</div>
+          <div class="exp-chip">UAT Support</div>
+          <div class="exp-chip">Deployments</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="reveal">
+    <div class="section-label">Portfolio</div>
+    <h2 class="section-title">Projects</h2>
+    <p class="section-sub">Enterprise Salesforce solutions delivered end-to-end.</p>
+  </div>
+  <div class="projects-grid">
+    <div class="project-card">
+      <span class="project-emoji">🛒</span>
+      <div class="project-name">Digital Retail Operations & Online Order CRM</div>
+      <div class="project-period">September 2024 – Present</div>
+      <div class="project-desc">Developed Salesforce solutions for a global E-Commerce retail platform, supporting end-to-end order management, fulfillment, and after-sales operations at scale. Automated full order lifecycle from placement to delivery with inventory checks and warehouse notifications. Integrated Razorpay, Aramex, and Delhivery via REST API callouts with Named Credentials.</div>
+      <div class="project-tags">
+        <div class="project-tag">Apex Classes & Triggers</div>
+        <div class="project-tag">LWC</div>
+        <div class="project-tag">Batch Apex</div>
+        <div class="project-tag">Service Cloud</div>
+        <div class="project-tag">REST API</div>
+        <div class="project-tag">Razorpay</div>
+        <div class="project-tag">Record-Triggered Flows</div>
+      </div>
+    </div>
+    <div class="project-card">
+      <span class="project-emoji">🚚</span>
+      <div class="project-name">Transportation & Warehouse Operations Digitization</div>
+      <div class="project-period">July 2023 – August 2024</div>
+      <div class="project-desc">Implemented Salesforce solutions for a multi-modal logistics organization to streamline shipment booking, cargo tracking, and warehousing operations. Built shipment lifecycle automations supporting freight workflows from booking to delivery. Batch Apex synced 25k+ shipments nightly from external freight systems including ETD/ETA changes and vessel rerouting.</div>
+      <div class="project-tags">
+        <div class="project-tag">Batch Apex</div>
+        <div class="project-tag">LWC</div>
+        <div class="project-tag">Flow Automation</div>
+        <div class="project-tag">Service Cloud</div>
+        <div class="project-tag">Validation Rules</div>
+        <div class="project-tag">REST API</div>
+        <div class="project-tag">Reports & Dashboards</div>
+      </div>
+    </div>
+    <div class="project-card">
+      <span class="project-emoji">🤖</span>
+      <div class="project-name">Agentforce Experience Cloud Portal</div>
+      <div class="project-period">2024</div>
+      <div class="project-desc">Built an Experience Cloud website and integrated an Agentforce service chatbot to provide automated customer support, knowledge-based responses, and case assistance using Apex-powered backend logic and secure data access via Salesforce Shield.</div>
+      <div class="project-tags">
+        <div class="project-tag">Experience Cloud</div>
+        <div class="project-tag">Agentforce</div>
+        <div class="project-tag">Apex Backend</div>
+        <div class="project-tag">Salesforce Shield</div>
+        <div class="project-tag">Knowledge Base</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EDUCATION -->
+<section id="education">
+  <div class="reveal">
+    <div class="section-label">Background</div>
+    <h2 class="section-title">Education & Certifications</h2>
+  </div>
+  <div class="edu-lang-grid">
+    <div>
+      <div class="edu-card">
+        <div class="edu-degree">Master of Computer Applications</div>
+        <div class="edu-school">Sinhgad Institute of Management and Computer Application, Pune</div>
+        <div class="edu-meta">🎓 April 2024</div>
+      </div>
+      <div class="edu-card">
+        <div class="edu-degree">Bachelor of Science</div>
+        <div class="edu-school">Nanasaheb Yashwantrao Narayanrao Chavan Arts, Science and Commerce College</div>
+        <div class="edu-meta">🎓 May 2022</div>
+      </div>
+      <div class="cert-card">
+        <div class="cert-icon">🏅</div>
+        <div>
+          <div class="cert-name">Copado Certified Fundamentals</div>
+          <div class="cert-sub">Source Format Pipeline (SFP)</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div style="margin-bottom: 20px;">
+        <div class="section-label" style="margin-bottom: 16px;">Languages</div>
+        <div class="lang-badges">
+          <div class="lang-badge">
+            <span>English</span>
+            <div class="lang-level">
+              <div class="lang-dot filled"></div>
+              <div class="lang-dot filled"></div>
+              <div class="lang-dot filled"></div>
+              <div class="lang-dot filled"></div>
+              <div class="lang-dot filled"></div>
+            </div>
+          </div>
+          <div class="lang-badge">
+            <span>Hindi</span>
+            <div class="lang-level">
+              <div class="lang-dot filled"></div>
+              <div class="lang-dot filled"></div>
+              <div class="lang-dot filled"></div>
+              <div class="lang-dot filled"></div>
+              <div class="lang-dot filled"></div>
+            </div>
+          </div>
+          <div class="lang-badge">
+            <span>Marathi</span>
+            <div class="lang-level">
+              <div class="lang-dot filled"></div>
+              <div class="lang-dot filled"></div>
+              <div class="lang-dot filled"></div>
+              <div class="lang-dot filled"></div>
+              <div class="lang-dot filled"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label" style="margin-bottom: 16px;">Personal Details</div>
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div style="padding: 16px 20px; background: var(--bg2); border: 1px solid var(--glass-border); border-radius: 12px; font-size: 14px;">
+            <span style="color: var(--text-muted);">Date of Birth</span><br>
+            <span style="font-weight: 600;">June 24, 2001</span>
+          </div>
+          <div style="padding: 16px 20px; background: var(--bg2); border: 1px solid var(--glass-border); border-radius: 12px; font-size: 14px;">
+            <span style="color: var(--text-muted);">Location</span><br>
+            <span style="font-weight: 600;">Narhe, Pune 411041, India</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="reveal">
+    <div class="section-label">Say Hello</div>
+    <h2 class="section-title">Get In Touch</h2>
+    <p class="section-sub">Open to new roles, collaborations, and Salesforce discussions.</p>
+  </div>
+  <div class="contact-inner">
+    <div class="contact-cards">
+      <div class="contact-card">
+        <div class="contact-icon" style="background: rgba(6,182,212,0.12);">📧</div>
+        <div>
+          <div class="contact-label">Email</div>
+          <div class="contact-value">mirvansh18@gmail.com</div>
+        </div>
+      </div>
+      <div class="contact-card">
+        <div class="contact-icon" style="background: rgba(79,70,229,0.12);">📱</div>
+        <div>
+          <div class="contact-label">Phone</div>
+          <div class="contact-value">+91 7887617100</div>
+        </div>
+      </div>
+      <div class="contact-card">
+        <div class="contact-icon" style="background: rgba(245,158,11,0.12);">📍</div>
+        <div>
+          <div class="contact-label">Location</div>
+          <div class="contact-value">Pune, Maharashtra, India</div>
+        </div>
+      </div>
+      <div class="contact-card">
+        <div class="contact-icon" style="background: rgba(236,72,153,0.12);">✅</div>
+        <div>
+          <div class="contact-label">Availability</div>
+          <div class="contact-value" style="color: var(--cyan);">Open to Opportunities</div>
+        </div>
+      </div>
+    </div>
+    <div class="contact-right">
+      <div class="ripple-avatar">
+        <div class="ripple ripple-1"></div>
+        <div class="ripple ripple-2"></div>
+        <div class="ripple ripple-3"></div>
+        <div class="avatar-main">MS</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>Designed & built with <span>♥</span> · Mihir Somawanshi &copy; 2025</p>
+</footer>
+
+<script>
+// ===== LOADER =====
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hidden');
+  }, 2200);
+});
+
+// ===== CURSOR =====
+const dot = document.getElementById('cursor-dot');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  dot.style.left = mx + 'px';
+  dot.style.top = my + 'px';
+});
+
+function animateCursor() {
+  rx += (mx - rx) * 0.12;
+  ry += (my - ry) * 0.12;
+  ring.style.left = rx + 'px';
+  ring.style.top = ry + 'px';
+  requestAnimationFrame(animateCursor);
+}
+animateCursor();
+
+// ===== PARTICLES =====
+const canvas = document.getElementById('particle-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+const COLORS = ['#4f46e5','#ec4899','#06b6d4','#f59e0b'];
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+class Particle {
+  constructor() {
+    this.reset();
+  }
+  reset() {
+    this.x = Math.random() * canvas.width;
+    this.y = Math.random() * canvas.height;
+    this.vx = (Math.random() - 0.5) * 0.4;
+    this.vy = (Math.random() - 0.5) * 0.4;
+    this.r = Math.random() * 2 + 0.5;
+    this.color = COLORS[Math.floor(Math.random() * COLORS.length)];
+    this.alpha = Math.random() * 0.5 + 0.2;
+  }
+  update() {
+    this.x += this.vx;
+    this.y += this.vy;
+    if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+    if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+  }
+  draw() {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+    ctx.fillStyle = this.color;
+    ctx.globalAlpha = this.alpha;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+for (let i = 0; i < 100; i++) particles.push(new Particle());
+
+function drawLines() {
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i + 1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 110) {
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        const alpha = (1 - dist/110) * 0.12;
+        ctx.strokeStyle = particles[i].color;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+}
+
+function animate() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => { p.update(); p.draw(); });
+  drawLines();
+  requestAnimationFrame(animate);
+}
+animate();
+
+// ===== NAV HAMBURGER =====
+function toggleNav() {
+  document.getElementById('nav-links').classList.toggle('open');
+}
+document.querySelectorAll('.nav-links a').forEach(a => {
+  a.addEventListener('click', () => document.getElementById('nav-links').classList.remove('open'));
+});
+
+// ===== SKILLS DATA =====
+const skills = [
+  { name: 'Apex (Classes, Triggers)', pct: 92, color: 'linear-gradient(90deg, #4f46e5, #6366f1)' },
+  { name: 'Lightning Web Components', pct: 88, color: 'linear-gradient(90deg, #ec4899, #f472b6)' },
+  { name: 'SOQL / SOSL', pct: 87, color: 'linear-gradient(90deg, #06b6d4, #22d3ee)' },
+  { name: 'Flow / Process Builder', pct: 90, color: 'linear-gradient(90deg, #f59e0b, #fcd34d)' },
+  { name: 'Sales & Service Cloud', pct: 85, color: 'linear-gradient(90deg, #4f46e5, #ec4899)' },
+  { name: 'REST API / Integrations', pct: 80, color: 'linear-gradient(90deg, #06b6d4, #4f46e5)' },
+  { name: 'Batch Apex / Async', pct: 82, color: 'linear-gradient(90deg, #ec4899, #06b6d4)' },
+  { name: 'Admin & Security (OWD, FLS)', pct: 85, color: 'linear-gradient(90deg, #f59e0b, #ec4899)' },
+];
+
+const chips = [
+  ['Apex', 'chip-indigo'], ['LWC', 'chip-cyan'], ['Aura', 'chip-cyan'], ['Visualforce', 'chip-indigo'],
+  ['SOQL', 'chip-amber'], ['SOSL', 'chip-amber'], ['Batch Apex', 'chip-pink'], ['Flows', 'chip-cyan'],
+  ['Process Builder', 'chip-indigo'], ['Workflows', 'chip-indigo'], ['Validation Rules', 'chip-amber'],
+  ['Sales Cloud', 'chip-pink'], ['Service Cloud', 'chip-cyan'], ['Experience Cloud', 'chip-indigo'],
+  ['CPQ Cloud', 'chip-amber'], ['Agentforce', 'chip-pink'], ['Salesforce Shield', 'chip-indigo'],
+  ['Data Loader', 'chip-amber'], ['Postman', 'chip-cyan'], ['VS Code / SFDX', 'chip-pink'],
+  ['REST API', 'chip-cyan'], ['Named Credentials', 'chip-indigo'], ['Copado', 'chip-amber'],
+  ['HTML / CSS', 'chip-pink'], ['JavaScript', 'chip-amber'], ['XML', 'chip-indigo'],
+  ['Permission Sets', 'chip-cyan'], ['Role Hierarchy', 'chip-pink'], ['Workbench', 'chip-amber'],
+];
+
+const barContainer = document.getElementById('skill-bars');
+skills.forEach(s => {
+  barContainer.innerHTML += `
+    <div class="skill-item">
+      <div class="skill-meta">
+        <span class="skill-name">${s.name}</span>
+        <span class="skill-pct">${s.pct}%</span>
+      </div>
+      <div class="skill-track">
+        <div class="skill-bar" data-pct="${s.pct}" style="background: ${s.color}"></div>
+      </div>
+    </div>`;
+});
+
+const chipsContainer = document.getElementById('chips');
+chips.forEach(([name, cls]) => {
+  chipsContainer.innerHTML += `<div class="tech-chip ${cls}">${name}</div>`;
+});
+
+// ===== INTERSECTION OBSERVER =====
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+      // Animate skill bars
+      if (e.target.classList.contains('skill-bar')) {
+        const pct = e.target.dataset.pct;
+        e.target.style.width = pct + '%';
+        e.target.classList.add('animated');
+        io.unobserve(e.target);
+      }
+    }
+  });
+}, { threshold: 0.15 });
+
+// Observe reveal elements
+document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .timeline-item, .project-card, .edu-card, .cert-card, .lang-badge, .contact-card').forEach(el => io.observe(el));
+
+// Observe skill bars
+function observeSkillBars() {
+  document.querySelectorAll('.skill-bar').forEach(bar => io.observe(bar));
+}
+observeSkillBars();
+
+// ===== STAGGER PROJECT CARDS =====
+document.querySelectorAll('.project-card').forEach((card, i) => {
+  card.style.transitionDelay = (i * 0.12) + 's';
+});
+
+// ===== STAGGER LANG BADGES =====
+document.querySelectorAll('.lang-badge').forEach((el, i) => {
+  el.style.transitionDelay = (i * 0.1) + 's';
+});
+
+// ===== STAGGER CONTACT CARDS =====
+document.querySelectorAll('.contact-card').forEach((el, i) => {
+  el.style.transitionDelay = (i * 0.1) + 's';
+});
+
+// ===== STAGGER EDU CARDS =====
+document.querySelectorAll('.edu-card, .cert-card').forEach((el, i) => {
+  el.style.transitionDelay = (i * 0.12) + 's';
+});
+</script>
+</body>
+</html>
